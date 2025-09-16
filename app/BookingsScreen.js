@@ -3,17 +3,15 @@ import { useRouter } from "expo-router";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Button, TouchableOpacity, Alert,  Modal, Linking
 } from "react-native";
 import { MaterialIcons, FontAwesome5, FontAwesome,MaterialCommunityIcons } from "@expo/vector-icons";
-import axios from "axios";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 
-// const BASE_URL = "http://your-server-ip:5000"; // replace with your backend
 const BASE_URL = "https://whatsapp-booking-bot-by57.onrender.com"; // <-- replace with your backend
-// let BASE_URL = 'http://192.168.1.6:3000';
 
 export default function BookingsScreen({ navigation }) {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [sharing, setSharing] = useState(false);
     const [filter, setFilter] = useState("all"); // all | paid | unpaid | entered | notEntered
     // const [bookings, setBookings] = useState(bookingsData);
     const [selectedBooking, setSelectedBooking] = useState(null);
@@ -40,8 +38,6 @@ export default function BookingsScreen({ navigation }) {
             setLoading(true);
 
             // let BASE_URL = 'http://192.168.1.6:3000';
-            console.log(`${BASE_URL}/api/bookings/update`)
-            console.log(JSON.stringify(selectedBooking))
             const response = await fetch(`${BASE_URL}/api/bookings/update`, {
                 method: "POST",
                 headers: {
@@ -70,57 +66,40 @@ export default function BookingsScreen({ navigation }) {
     const downloadPass = async (item) => {
 
         try {
-            console.log(item._id);
+            const bookingId = item._id;
 
             if (!item._id) {
                 Alert.alert("Invalid booking id");
                 return;
             }
 
-            // let BASE_URL = 'http://192.168.1.6:3000';
+            // let BASE_URL = 'http://192.168.1.10:3000';
             // let BASE_URL = 'http://http://localhost:3000';
+            const apiUrl = `${BASE_URL}/api/bookings/pass/${item._id}`;
+            const fileUri = FileSystem.documentDirectory + `${bookingId}_pass.pdf`;
 
-            console.log(BASE_URL + `/api/bookings/pass/${item._id}`)
-            // const response = await axios.get(
-            //     BASE_URL + `api/bookings/pass/${item._id}`,
-            //     { responseType: "blob" } // important
-            // );
+            // Download and save
+            const { uri } = await FileSystem.downloadAsync(apiUrl, fileUri);
 
-            const response = await axios.get(`${BASE_URL}/api/bookings/pass/${item._id}`, {
-                responseType: "arraybuffer", // better for PDF
-            });
+            console.log("✅ Pass saved at:", uri);
 
-
-            console.log(response);
-
-            // Convert arraybuffer → base64
-            const base64Data = Buffer.from(response.data, "binary").toString("base64");
-
-            // Temporary file path (inside app sandbox)
-            const fileUri = FileSystem.cacheDirectory + `${bookingId}_pass.pdf`;
-
-            // Write PDF temporarily
-            await FileSystem.writeAsStringAsync(fileUri, base64Data, {
-                encoding: FileSystem.EncodingType.Base64,
-            });
-
-            // Open directly with share dialog (no manual saving)
-            await Sharing.shareAsync(fileUri, {
-                mimeType: "application/pdf",
-                dialogTitle: "Open your Pass",
-                UTI: "com.adobe.pdf",
-            });
-
-            // const url = window.URL.createObjectURL(new Blob([response.data]));
-            // const link = document.createElement("a");
-            //
-            // link.href = url;
-            // link.setAttribute("download", `${item._id}_pass.pdf`); // filename
-            // document.body.appendChild(link);
-            // link.click();
-            // link.remove();
+            // Open PDF in another app (native PDF viewer / share)
+            if (await Sharing.isAvailableAsync()) {
+                if (await Sharing.isAvailableAsync()) {
+                    if (!sharing) {
+                        setSharing(true);
+                        await Sharing.shareAsync(uri);
+                        setSharing(false);
+                        // setLoading(false);
+                    }
+                }
+            } else {
+                console.log("Sharing not available on this device");
+            }
         } catch (error) {
             console.error("Error downloading pass:", error.message);
+            // setLoading(false);
+
         }
     };
 
@@ -199,7 +178,10 @@ export default function BookingsScreen({ navigation }) {
             <TouchableOpacity
                 style={styles.editButton}
                 onPress={() => openEditor(item)}>
-                <Text style={styles.editText}><FontAwesome name="edit" size={12} color="#fff" tyle={{ marginRight: 10, marginLeft: 10 }} />  Edit</Text>
+                <Text style={styles.editText}>
+                    <FontAwesome name="edit" style={{ marginRight: 10, marginLeft: 15 }} />
+                    <Text style={{ marginRight: 10, marginLeft: 15 }}>Edit</Text>
+                </Text>
             </TouchableOpacity>
             {/*<TouchableOpacity style={styles.editButton} onPress={() => openEditor(item)}>*/}
             {/*    <Text style={styles.editText}> <FontAwesome name="edit" size={18} color="#fff" />️</Text>*/}
@@ -418,7 +400,7 @@ const styles = StyleSheet.create({
         position: "absolute",
         top: 10,
         right: 10,
-        backgroundColor: "#8d929f",
+        backgroundColor: "rgba(143,146,152,0.38)",
         padding: 0,
         borderRadius: 5,
     },

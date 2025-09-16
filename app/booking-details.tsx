@@ -84,7 +84,7 @@ export default function BookingDetails() {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.header}>Booking Details 2</Text>
+            <Text style={styles.header}>Booking Details</Text>
 
             {loading ? (
                 <ActivityIndicator size="large" color="blue" style={{ marginTop: 20 }} />
