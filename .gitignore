@@ -32,6 +32,11 @@ yarn-error.*
 
 # local env files
 .env*.local
+
+# Environment variables
+.env
+
+# Lock file (if you don’t want to commit it)
 package-lock.json
 
 # typescript

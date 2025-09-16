@@ -2,11 +2,10 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Button, TouchableOpacity, Alert,  Modal, Linking
 } from "react-native";
-import { MaterialIcons, FontAwesome5, FontAwesome,MaterialCommunityIcons } from "@expo/vector-icons";
+import { FontAwesome5, FontAwesome,MaterialCommunityIcons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-
-const BASE_URL = "https://whatsapp-booking-bot-by57.onrender.com"; // <-- replace with your backend
+import { BASE_URL } from '@env';
 
 export default function BookingsScreen({ navigation }) {
     const [bookings, setBookings] = useState([]);
@@ -16,6 +15,8 @@ export default function BookingsScreen({ navigation }) {
     // const [bookings, setBookings] = useState(bookingsData);
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [modalVisible, setModalVisible] = useState(false);
+    const [sharingPass, setSharingPass] = useState(null);
+
     const router = useRouter();   // ✅ use router
 
     useEffect(() => {
@@ -37,7 +38,6 @@ export default function BookingsScreen({ navigation }) {
         try {
             setLoading(true);
 
-            // let BASE_URL = 'http://192.168.1.6:3000';
             const response = await fetch(`${BASE_URL}/api/bookings/update`, {
                 method: "POST",
                 headers: {
@@ -73,8 +73,6 @@ export default function BookingsScreen({ navigation }) {
                 return;
             }
 
-            // let BASE_URL = 'http://192.168.1.10:3000';
-            // let BASE_URL = 'http://http://localhost:3000';
             const apiUrl = `${BASE_URL}/api/bookings/pass/${item._id}`;
             const fileUri = FileSystem.documentDirectory + `${bookingId}_pass.pdf`;
 
@@ -97,12 +95,21 @@ export default function BookingsScreen({ navigation }) {
                 console.log("Sharing not available on this device");
             }
         } catch (error) {
+            setSharing(false);
             console.error("Error downloading pass:", error.message);
-            // setLoading(false);
-
         }
     };
 
+    const handleDownload = async (item) => {
+        try {
+            setSharingPass(item._id); // start loader
+            await downloadPass(item);    // your download function
+        } catch (err) {
+            console.error("Download error:", err);
+        } finally {
+            setSharingPass(null);     // stop loader
+        }
+    };
 
     const fetchBookings = async () => {
         try {
@@ -166,13 +173,17 @@ export default function BookingsScreen({ navigation }) {
                     />
                 )}
                 {item.paid && (
-                    <FontAwesome
-                        name="download"
-                        size={20}
-                        color="#2563EB"
-                        onPress={() => downloadPass(item)} // your download function
-                        style={{ marginRight: 10 }}
-                    />
+                    sharingPass === item._id ? (
+                        <ActivityIndicator size="small" color="#2563EB" style={{ marginRight: 10 }} />
+                    ) : (
+                        <FontAwesome
+                            name="share-alt"
+                            size={20}
+                            color="#2563EB"
+                            onPress={() => handleDownload(item)}
+                            style={{ marginRight: 10 }}
+                        />
+                    )
                 )}
             </View>
             <TouchableOpacity
@@ -183,9 +194,6 @@ export default function BookingsScreen({ navigation }) {
                     <Text style={{ marginRight: 10, marginLeft: 15 }}>Edit</Text>
                 </Text>
             </TouchableOpacity>
-            {/*<TouchableOpacity style={styles.editButton} onPress={() => openEditor(item)}>*/}
-            {/*    <Text style={styles.editText}> <FontAwesome name="edit" size={18} color="#fff" />️</Text>*/}
-            {/*</TouchableOpacity>*/}
         </View>
     );
 
